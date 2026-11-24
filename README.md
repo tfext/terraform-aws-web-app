@@ -2,9 +2,21 @@
 
 Deploy a single-page web application to S3 behind CloudFront and Route53.
 
-The module recursively searches `dist_root` for exactly one `index.html`,
-uploads every file in that directory to the S3 bucket under `app/`, and
-invalidates `/*` after the deployed file set changes.
+The distribution serves the bucket's `app/` prefix. The module works in one of
+two modes:
+
+- **Terraform uploads the build** (`dist_root` set). The module recursively
+  searches `dist_root` for exactly one `index.html`, uploads every file in
+  that directory to the bucket under `app/`, and invalidates `/*` after the
+  deployed file set changes.
+- **The application deploys itself** (`dist_root` unset). The module creates
+  the bucket, the distribution, the routing function and the certificate
+  setup, but uploads nothing and never invalidates. The application's own
+  workflow syncs its build to `s3://<bucket>/app/` and invalidates the
+  distribution, using the `bucket` and `distribution_id` outputs (for
+  example, with a role from
+  [terraform-aws-github-deploy](https://github.com/tfext/terraform-aws-github-deploy)'s
+  `static_site` input).
 
 ```hcl
 module "web_app" {
@@ -13,7 +25,7 @@ module "web_app" {
 
   name        = "example"
   domain      = "app.example.com"
-  dist_root   = "${path.root}/../dist"
+  dist_root   = "${path.root}/../dist" # omit when the application deploys itself
   bucket_name = "app.example.com"
 
   providers = {
@@ -43,7 +55,7 @@ extensionless and `.html` requests to `/index.html` for client-side routing.
 |---|---|---|---|
 | `name` | `string` | required | Name used for the web application's AWS resources |
 | `domain` | `string` | required | Application domain name, at least three labels |
-| `dist_root` | `string` | required | Directory searched recursively for exactly one `index.html` |
+| `dist_root` | `string` | `null` | Directory searched recursively for exactly one `index.html`, uploaded under `app/` and invalidated on change. Unset, nothing is uploaded and the application's own workflow deploys it |
 | `bucket_name` | `string` | required | Name of the S3 bucket that stores the application files |
 | `manage_dns` | `bool` | `true` | Look up the Route53 zone and create the alias record for `domain` |
 | `certificate_arn` | `string` | `null` | `us-east-1` ACM certificate ARN. The default looks the certificate up by name |

@@ -5,7 +5,9 @@ action "aws_cloudfront_create_invalidation" "app" {
   }
 }
 
+# Only when the module uploads the files. Without dist_root, the deploy invalidates the distribution
 resource "terraform_data" "deployment" {
+  count = var.dist_root == null ? 0 : 1
   input = local.deployment_hash
 
   lifecycle {
@@ -16,4 +18,9 @@ resource "terraform_data" "deployment" {
   }
 
   depends_on = [aws_s3_object.dist_file]
+}
+
+moved {
+  from = terraform_data.deployment
+  to   = terraform_data.deployment[0]
 }

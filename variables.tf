@@ -22,16 +22,16 @@ variable "domain" {
 
 variable "dist_root" {
   type        = string
-  nullable    = false
-  description = "Root directory recursively searched for the application's index.html"
+  default     = null
+  description = "Root directory recursively searched for the application's index.html, which is uploaded and invalidated on change. Unset, nothing is uploaded and the application's own workflow deploys it"
 
   validation {
-    condition     = length(trimspace(var.dist_root)) > 0
+    condition     = var.dist_root == null || try(length(trimspace(var.dist_root)) > 0, false)
     error_message = "Dist root must not be empty."
   }
 
   validation {
-    condition     = try(length(fileset(var.dist_root, "**/index.html")) == 1, false)
+    condition     = var.dist_root == null || try(length(fileset(var.dist_root, "**/index.html")) == 1, false)
     error_message = "Exactly one index.html must exist beneath dist_root."
   }
 }

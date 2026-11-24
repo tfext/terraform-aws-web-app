@@ -1,7 +1,7 @@
 locals {
   root_domain = replace(var.domain, "/^[^.]+\\./", "")
 
-  index_files       = fileset(var.dist_root, "**/index.html")
+  index_files       = var.dist_root == null ? toset([]) : fileset(var.dist_root, "**/index.html")
   index_file        = try(one(local.index_files), null)
   application_root  = local.index_file == null ? var.dist_root : "${trimsuffix(var.dist_root, "/")}/${dirname(local.index_file)}"
   application_files = local.index_file == null ? toset([]) : fileset(local.application_root, "**")
