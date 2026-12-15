@@ -39,14 +39,15 @@ resource "aws_cloudfront_distribution" "app" {
   }
 
   default_cache_behavior {
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    compress               = true
-    default_ttl            = 900
-    max_ttl                = 900
-    min_ttl                = 300
-    target_origin_id       = "default"
-    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
+    default_ttl                = 900
+    max_ttl                    = 900
+    min_ttl                    = 300
+    target_origin_id           = "default"
+    viewer_protocol_policy     = "redirect-to-https"
+    response_headers_policy_id = one(aws_cloudfront_response_headers_policy.app[*].id)
 
     forwarded_values {
       query_string = true

@@ -59,3 +59,41 @@ variable "certificate_arn" {
   default     = null
   description = "ARN of a us-east-1 ACM certificate for the distribution. Default looks up the issued wildcard certificate for the domain's parent"
 }
+
+variable "security_headers" {
+  type = object({
+    content_security_policy = optional(object({
+      policy      = string
+      report_only = optional(bool, false)
+    }))
+    strict_transport_security = optional(object({
+      max_age_seconds    = optional(number, 31536000)
+      include_subdomains = optional(bool, true)
+      preload            = optional(bool, false)
+    }))
+    content_type_options = optional(bool, false)
+    frame_options        = optional(string)
+    referrer_policy      = optional(string)
+    custom_headers       = optional(map(string), {})
+  })
+  default     = null
+  description = "Security headers CloudFront adds to every response, through a response headers policy on the default cache behavior. Unset, no policy is attached"
+
+  validation {
+    condition     = try(var.security_headers.content_security_policy, null) == null || try(length(trimspace(var.security_headers.content_security_policy.policy)) > 0, false)
+    error_message = "Content security policy must not be empty."
+  }
+
+  validation {
+    condition     = try(var.security_headers.frame_options, null) == null || contains(["DENY", "SAMEORIGIN"], try(var.security_headers.frame_options, ""))
+    error_message = "Frame options must be DENY or SAMEORIGIN."
+  }
+
+  validation {
+    condition = try(var.security_headers.referrer_policy, null) == null || contains([
+      "no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin",
+      "same-origin", "strict-origin", "strict-origin-when-cross-origin", "unsafe-url",
+    ], try(var.security_headers.referrer_policy, ""))
+    error_message = "Referrer policy must be one of CloudFront's referrer policy values."
+  }
+}
