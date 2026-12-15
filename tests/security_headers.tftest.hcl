@@ -117,3 +117,13 @@ run "invalid_frame_options" {
 
   expect_failures = [var.security_headers]
 }
+
+run "rejects_headers_that_set_nothing" {
+  command = plan
+
+  variables {
+    security_headers = {}
+  }
+
+  expect_failures = [var.security_headers]
+}

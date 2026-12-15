@@ -85,6 +85,18 @@ variable "security_headers" {
   }
 
   validation {
+    condition = var.security_headers == null || anytrue([
+      try(var.security_headers.content_security_policy, null) != null,
+      try(var.security_headers.strict_transport_security, null) != null,
+      try(var.security_headers.content_type_options, false),
+      try(var.security_headers.frame_options, null) != null,
+      try(var.security_headers.referrer_policy, null) != null,
+      length(try(var.security_headers.custom_headers, {})) > 0,
+    ])
+    error_message = "Security headers must set at least one header; leave it unset for no policy."
+  }
+
+  validation {
     condition     = try(var.security_headers.frame_options, null) == null || contains(["DENY", "SAMEORIGIN"], try(var.security_headers.frame_options, ""))
     error_message = "Frame options must be DENY or SAMEORIGIN."
   }
